@@ -1,26 +1,42 @@
 # Isyarat AI · BISINDO recognition
 
-How much does a gesture recognizer generalize to a new signer? This portfolio extract shows the feature pipeline, temporal convolution architecture and evaluation records for Isyarat 0.14.
+[Try the web app](https://isyarat-web-five.vercel.app/) · [Feature extraction](model.py) · [Saved predictions](results.json) · [Tests](test_evaluate.py)
 
-## Run the evaluation
+**What changes when a new person signs?** My recognizer matched 196 of 200 recordings in the original set and 129 of 230 in a held-out Banten set. Both the signer and the vocabulary differ, so these scores cannot isolate a single cause.
 
-Run `python evaluate.py` with Python 3.10 or newer. No camera or external packages are needed. The script recalculates exact matches from saved predictions. It does not rerun inference. The model utilities in `model.py` require NumPy and PyTorch.
+## Try it in a browser
 
-## Two tasks with different limits
+Choose a sign and allow the app to use the camera. Keep both hands and shoulders in frame. The model uses the shoulder span to normalize hand positions, so the framing matters.
 
-The everyday model normalizes hand positions against the shoulders. It processes 88 features per frame, using temporal convolutions and CTC to recognize sequences drawn from 71 sign classes. A separate model classifies 30 predefined sentences. A user must confirm each suggestion.
+## Reproduce the scores
 
-| Internal benchmark | Exact matches |
-|---|---:|
-| Original vocabulary | 196/200 |
-| Banten vocabulary, held-out signer | 129/230 |
-| Additional dynamic signs | 97/100 |
-| Three isolated clips joined together | 102/200 |
-| Five isolated clips joined together | 59/150 |
+Use Python 3.10 or newer. These commands need only the standard library and the checked-in archive.
 
-Longer sequences expose insertion and deletion errors. For the fixed sentences, the model made 87 correct suggestions and abstained 20 times in 107 examples. It also suggested a sentence for 17 of 230 unrelated signs. In the rejectOther group, abstention is the intended outcome.
+```sh
+python evaluate.py
+python -m unittest -v
+```
 
-These results use recorded features. They do not establish accuracy on live conversations. Raw videos, pretrained weights and the application are excluded.
+The [scorer](evaluate.py) checks each prediction against its label and verifies the stored totals. It works offline without a camera. Running the separate model utilities requires NumPy and PyTorch.
+
+## Reading the archive
+
+Each frame carries 88 features from the two hands. Temporal convolutions and CTC decode sequences from 71 sign classes. A separate classifier handles 30 preset sentences.
+
+| Archive key | Task | Exact matches |
+| --- | --- | ---: |
+| `legacy` | Original signs | 196/200 |
+| `wl` | Banten vocabulary, held-out signer | 129/230 |
+| `dyn` | Additional dynamic signs | 97/100 |
+| `new3` | Three individual clips joined together | 102/200 |
+| `new5` | Five individual clips joined together | 59/150 |
+| `first` | First sentence prediction | 105/107 |
+| `suggest` | Sentence suggestions after filtering | 87/107 |
+| `rejectOther` | Unrelated signs where silence is correct | 213/230 |
+
+The order of signs matters. A missing, extra or misplaced sign makes the entire sequence a mismatch. In `suggest`, 20 abstentions count as misses. In `rejectOther`, silence is the expected response and the model made 17 unwanted suggestions.
+
+This extract covers recorded predictions from Isyarat 0.14. It cannot establish accuracy in a live conversation. The web app, raw recordings and trained weights are outside this repository.
 
 ## Data credits
 
